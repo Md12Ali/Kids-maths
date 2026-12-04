@@ -3,7 +3,8 @@
 A fun, offline maths app for young children, with spoken questions, stars and stickers.
 
 - **Little Stars (age 3):** count to 5, count to 10, find the shape, colours
-- **Explorers (age 5):** count to 20, adding, take away, more or less, make 10
+- **Explorers (age 5):** counting, find the number, what comes next, adding, take away, more or fewer, sharing (divide), groups (times), make 10, shapes, big and small, patterns
+- Every game starts easy (Level 1) and moves up after 3 right answers in a row, or back down if it gets too hard
 - **Parent corner** (⚙️): progress for each game, a daily time limit and a voice on/off switch
 - No ads and no internet needed
 

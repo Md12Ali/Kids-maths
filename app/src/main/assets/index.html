@@ -37,6 +37,8 @@
   .opt:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
   .opt.group{flex:1;min-width:140px;font-size:38px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2px}
   .opt.right{background:var(--mint);color:#fff}
+  .opt.hint{animation:glow 1s infinite alternate}
+  @keyframes glow{from{box-shadow:0 0 0 4px #FFC93C}to{box-shadow:0 0 0 12px #FFC93C}}
   .shake{animation:shake .4s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
   .pop{position:fixed;font-size:60px;pointer-events:none;animation:pop 1s forwards}
@@ -59,7 +61,7 @@
   <h1>🌟 Maths Stars 🌟</h1>
   <div class="sub">Who is playing today?</div>
   <button class="big" style="background:var(--pink)" onclick="openLevel('little')"><span class="em">🐣</span><span>Little Stars<small>Age 3 · counting, shapes, colours</small></span></button>
-  <button class="big" style="background:var(--sky)" onclick="openLevel('explorer')"><span class="em">🚀</span><span>Explorers<small>Age 5 · numbers to 20, add, take away</small></span></button>
+  <button class="big" style="background:var(--sky)" onclick="openLevel('explorer')"><span class="em">🚀</span><span>Explorers<small>Age 5 · numbers, add, take away, sharing</small></span></button>
   <button class="big" style="background:var(--purple)" onclick="openBook()"><span class="em">📒</span><span>My Stickers<small>See everything you have won</small></span></button>
 </section>
 
@@ -153,76 +155,132 @@ const COLOURS={red:'#E63946',blue:'#3A86FF',yellow:'#FFC93C',green:'#2DC653',ora
 const svg=(shape,col,size=86)=>`<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="${col}">${SHAPES[shape]}</svg>`;
 
 // ---------- question generators ----------
+// Each game has levels 1..3. Children start at level 1 and move up after
+// 3 right-first-time answers in a row, and down after 2 hard questions in a row.
+const EMS=n=>n>12?'font-size:30px':n>8?'font-size:38px':'';
+const numBtns=(ans,min,max)=>numOpts(ans,min,max).map(v=>({html:v,ok:v===ans}));
+function seqBox(v,q){return `<span style="display:inline-flex;width:64px;height:64px;border-radius:16px;align-items:center;justify-content:center;font-size:38px;background:${q?'#FFE8A3':'#EAF6FF'};margin:3px">${q?'?':v}</span>`}
+
 const GAMES={
-  count5:{level:'little',title:'Count to 5',em:'🍎',color:'var(--pink)',gen:()=>countQ(1,5)},
-  count10:{level:'little',title:'Count to 10',em:'🐥',color:'var(--orange)',gen:()=>countQ(1,10)},
-  shapes:{level:'little',title:'Find the shape',em:'🔺',color:'var(--purple)',gen:()=>{
-    const pool=shuffle(['circle','square','triangle','star','heart']).slice(0,3), ans=pick(pool), col=pick(Object.values(COLOURS));
-    return {prompt:`Find the ${ans}`,scene:'',opts:pool.map(s=>({html:svg(s,col),ok:s===ans}))}}},
-  colours:{level:'little',title:'Colours',em:'🎨',color:'var(--mint)',gen:()=>{
-    const names=shuffle(Object.keys(COLOURS)).slice(0,3), ans=pick(names), shape=pick(['circle','star','heart']);
-    return {prompt:`Find the ${ans} one`,scene:'',opts:names.map(n=>({html:svg(shape,COLOURS[n]),ok:n===ans}))}}},
-  count20:{level:'explorer',title:'Count to 20',em:'🔢',color:'var(--sky)',gen:()=>countQ(6,20)},
-  add:{level:'explorer',title:'Adding',em:'➕',color:'var(--mint)',gen:()=>{
-    const a=rnd(1,5),b=rnd(1,5),[e,name]=pick(THINGS);
-    return {prompt:`${a} add ${b} makes?`,scene:`<div class="row" style="font-size:34px">${items(e,a)}<span class="plus">+</span>${items(e,b)}</div>`,
-            opts:numOpts(a+b,1,10).map(v=>({html:v,ok:v===a+b}))}}},
-  takeaway:{level:'explorer',title:'Take away',em:'➖',color:'var(--orange)',gen:()=>{
-    const a=rnd(3,10),b=rnd(1,a-1),[e]=pick(THINGS);
+  count:{title:'Counting',em:'🍎',color:'var(--pink)',gen:L=>{
+    const [min,max]=[[1,5],[1,10],[6,20]][L-1];const n=rnd(min,max),[e,name]=pick(THINGS);
+    return {prompt:`How many ${name}?`,scene:`<div style="width:100%;${EMS(n)}">${rows(e,n)}</div>`,opts:numBtns(n,1,max)}}},
+  numbers:{title:'Find the number',em:'🔢',color:'var(--sky)',gen:L=>{
+    const max=[5,10,20][L-1],n=rnd(1,max);
+    return {prompt:`Find number ${n}`,scene:'',opts:numBtns(n,1,max)}}},
+  next:{title:'What comes next?',em:'👣',color:'var(--orange)',gen:L=>{
+    const max=[5,10,20][L-1],before=L===3&&Math.random()<.4;
+    const s=rnd(before?2:1,max-2),seq=[s,s+1,s+2],qi=before?0:2,ans=seq[qi];
+    return {prompt:before?'What number comes before?':'What number comes next?',
+            scene:`<div class="row">${seq.map((v,i)=>seqBox(v,i===qi)).join('')}</div>`,opts:numBtns(ans,1,max)}}},
+  add:{title:'Adding',em:'➕',color:'var(--mint)',gen:L=>{
+    const tot=[5,10,15][L-1];const a=rnd(1,L===1?3:Math.min(8,tot-1)),b=rnd(1,Math.min(L===1?2:7,tot-a)),[e]=pick(THINGS);
+    return {prompt:`${a} add ${b} makes?`,scene:`<div class="row" style="${EMS(a+b)||'font-size:34px'}">${items(e,a)}<span class="plus">+</span>${items(e,b)}</div>`,
+            opts:numBtns(a+b,1,tot)}}},
+  takeaway:{title:'Take away',em:'➖',color:'var(--orange)',gen:L=>{
+    const top=[5,10,15][L-1];const a=rnd(2,top),b=rnd(1,Math.min(L===1?2:a-1,a-1)),[e]=pick(THINGS);
     let h='';for(let i=0;i<a;i++)h+=`<span class="${i>=a-b?'gone':''}">${e}</span>`;
-    return {prompt:`${a} take away ${b} leaves?`,scene:h,opts:numOpts(a-b,0,10).map(v=>({html:v,ok:v===a-b}))}}},
-  moreless:{level:'explorer',title:'More or less',em:'⚖️',color:'var(--purple)',gen:()=>{
-    let a=rnd(1,10),b=rnd(1,10);while(b===a)b=rnd(1,10);
-    const more=Math.random()<.5,[e]=pick(THINGS),ans=more?Math.max(a,b):Math.min(a,b);
-    return {prompt:`Which has ${more?'more':'fewer'}?`,scene:'',
-            opts:[a,b].map(v=>({html:items(e,v),ok:v===ans,group:true}))}}},
-  bonds:{level:'explorer',title:'Make 10',em:'🔟',color:'var(--pink)',gen:()=>{
-    const a=rnd(1,9),need=10-a;
-    const cell=i=>`<span>${i<a?'🔴':'⚪'}</span>`;
-    let r1='',r2='';for(let i=0;i<5;i++){r1+=cell(i);r2+=cell(i+5)}
-    return {prompt:`${a} and what makes 10?`,scene:`<div class="row">${r1}</div><div class="row">${r2}</div>`,
-            opts:numOpts(need,1,9).map(v=>({html:v,ok:v===need}))}}}
+    return {prompt:`${a} take away ${b} leaves?`,scene:`<div class="row" style="${EMS(a)}">${h}</div>`,opts:numBtns(a-b,0,top)}}},
+  moreless:{title:'More or fewer',em:'⚖️',color:'var(--purple)',gen:L=>{
+    const gap=[3,2,1][L-1];let a=rnd(1,10),b=rnd(1,10);while(Math.abs(a-b)<gap){a=rnd(1,10);b=rnd(1,10)}
+    const more=L===1||Math.random()<.5,[e]=pick(THINGS),ans=more?Math.max(a,b):Math.min(a,b);
+    return {prompt:`Which has ${more?'more':'fewer'}?`,scene:'',opts:[a,b].map(v=>({html:items(e,v),ok:v===ans,group:true}))}}},
+  share:{title:'Sharing (divide)',em:'🍪',color:'var(--pink)',gen:L=>{
+    const people=L<3?2:pick([2,3]),each=L===1?rnd(1,3):rnd(1,people===2?5:4),total=people*each;
+    const kids=['👧','👦','🧒'].slice(0,people).join(' ');
+    return {prompt:`Share ${total} cookies between ${people} friends. How many each?`,
+            scene:`<div class="row" style="${EMS(total)}">${items('🍪',total)}</div><div class="row" style="font-size:54px;margin-top:6px">${kids}</div>`,
+            opts:numBtns(each,1,8)}}},
+  groups:{title:'Groups (times)',em:'🧺',color:'var(--sky)',gen:L=>{
+    const g=L===1?2:rnd(2,L===2?3:4);
+    const sz=L===1?rnd(1,3):L===2?pick([2,3]):(g===2?pick([2,5,10]):pick([2,5])),[e,name]=pick(THINGS);
+    const box=`<span style="display:inline-flex;flex-wrap:wrap;justify-content:center;border:3px dashed #c9b8f5;border-radius:18px;padding:4px 6px;margin:4px;max-width:150px;font-size:${sz>5?24:34}px">${items(e,sz)}</span>`;
+    const prompt=g===2&&L===1?`Double ${sz}. How many ${name}?`:`${g} groups of ${sz}. How many ${name}?`;
+    return {prompt,scene:`<div class="row">${box.repeat(g)}</div>`,opts:numBtns(g*sz,1,g*sz+5)}}},
+  shapes:{title:'Shapes',em:'🔺',color:'var(--purple)',gen:L=>{
+    if(L===3){const sides={triangle:3,square:4,rectangle:4},s=pick(Object.keys(sides));
+      return {prompt:`How many sides does a ${s} have?`,scene:svg(s,pick(Object.values(COLOURS)),120),opts:numBtns(sides[s],2,6)}}
+    const pool=shuffle(L===1?['circle','square','triangle']:['circle','square','triangle','star','heart','rectangle']).slice(0,3),ans=pick(pool),col=pick(Object.values(COLOURS));
+    return {prompt:`Find the ${ans}`,scene:'',opts:pool.map(s=>({html:svg(s,col),ok:s===ans}))}}},
+  colours:{title:'Colours',em:'🎨',color:'var(--mint)',gen:L=>{
+    const names=shuffle(Object.keys(COLOURS)).slice(0,L===1?2:3),ans=pick(names),shape=pick(['circle','star','heart']);
+    return {prompt:`Find the ${ans} one`,scene:'',opts:names.map(n=>({html:svg(shape,COLOURS[n]),ok:n===ans}))}}},
+  size:{title:'Big and small',em:'🐘',color:'var(--orange)',gen:L=>{
+    const [e]=pick(THINGS),n=L===1?2:3,sizes=shuffle([34,58,84].slice(3-n)),big=Math.random()<.5;
+    const ans=big?Math.max(...sizes):Math.min(...sizes);
+    const word=L===1?(big?'big':'small'):(big?'biggest':'smallest');
+    return {prompt:`Find the ${word} one`,scene:'',opts:sizes.map(s=>({html:`<span style="font-size:${s}px">${e}</span>`,ok:s===ans}))}}},
+  pattern:{title:'Patterns',em:'🔴',color:'var(--mint)',gen:L=>{
+    const sets=[['🔴','🔵','🟡','🟢'],['🐶','🐱','🐰','🐸'],['⭐','🌙','☀️','☁️']];const set=shuffle([...pick(sets)]);
+    const unit=L===1?[0,1]:L===2?pick([[0,1],[0,0,1]]):pick([[0,1,2],[0,0,1],[0,1,1]]);
+    const len=L===1?5:L===2?6:7;const seq=Array.from({length:len},(_,i)=>set[unit[i%unit.length]]);const ans=set[unit[len%unit.length]];
+    const choices=shuffle([...new Set([ans,set[0],set[1],set[2]])].slice(0,3));if(!choices.includes(ans))choices[0]=ans;
+    return {prompt:'What comes next in the pattern?',scene:`<div class="row" style="font-size:40px">${seq.join(' ')} <span style="color:#FF9F45">❓</span></div>`,
+            opts:shuffle(choices).map(c=>({html:c,ok:c===ans}))}}},
+  bonds:{title:'Make 10',em:'🔟',color:'var(--purple)',gen:L=>{
+    const target=[5,10,10][L-1],a=rnd(L===3?1:Math.max(1,target-4),target-1),need=target-a;
+    const cell=i=>`<span>${i<a?'🔴':'⚪'}</span>`;let r1='',r2='';for(let i=0;i<5;i++){r1+=cell(i);if(target===10)r2+=cell(i+5)}
+    return {prompt:`${a} and what makes ${target}?`,scene:`<div class="row">${r1}</div>${r2?`<div class="row">${r2}</div>`:''}`,opts:numBtns(need,0,target)}}}
 };
-function countQ(min,max){const n=rnd(min,max),[e,name]=pick(THINGS);
-  return {prompt:`How many ${name}?`,scene:rows(e,n),opts:numOpts(n,Math.max(1,min-2),max).map(v=>({html:v,ok:v===n}))}}
+// which games each group sees, and the highest level allowed
+const MENUS={
+  little:[['count',2],['numbers',1],['colours',2],['shapes',1],['size',1],['pattern',1],['moreless',1]],
+  explorer:[['count',3],['numbers',3],['next',3],['add',3],['takeaway',3],['moreless',3],['share',3],['groups',3],['bonds',3],['shapes',3],['size',2],['pattern',3]]
+};
 
 // ---------- game flow ----------
 const ROUND=5;
-let current={level:'little',game:null,q:null,idx:0,firstTry:true,locked:false};
+let current={level:'little',game:null,max:1,q:null,idx:0,firstTry:true,wrong:0,locked:false};
+data.lvl=data.lvl||{};data.streak=data.streak||{};
+const lvlKey=()=>current.level+':'+current.game;
+const getLvl=(lv,g)=>data.lvl[lv+':'+g]||1;
 function openLevel(level){
   current.level=level;
   $('menuTitle').textContent=level==='little'?'🐣 Little Stars':'🚀 Explorers';
   $('starCount').textContent='⭐ '+data.stars;
-  $('menuList').innerHTML=Object.entries(GAMES).filter(([k,g])=>g.level===level).map(([k,g])=>
-    `<button class="big" style="background:${g.color}" onclick="startGame('${k}')"><span class="em">${g.em}</span><span>${g.title}</span></button>`).join('');
+  $('menuList').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px">`+
+    MENUS[level].map(([k,max])=>{const g=GAMES[k],l=getLvl(level,k);
+    return `<button class="big" style="background:${g.color};flex-direction:column;justify-content:center;text-align:center;margin:0;padding:16px 8px;font-size:21px;gap:4px" onclick="startGame('${k}',${max})"><span class="em">${g.em}</span><span>${g.title}<small>${max>1?'⭐'.repeat(l)+' Level '+l:''}</small></span></button>`}).join('')+`</div>`;
   show('menu'); say(level==='little'?'Little Stars. Pick a game!':'Explorers. Pick a game!');
 }
 function timeUp(){return data.limit>0&&data.playedSec>=data.limit*60}
-function startGame(k){
+function startGame(k,max){
   if(timeUp()){show('timeup');say('Time for a break!');return}
-  current.game=k;current.idx=0;show('game');nextQ();
+  current.game=k;if(max)current.max=max;current.idx=0;show('game');nextQ();
 }
 function nextQ(){
   if(current.idx>=ROUND){return finishRound()}
-  current.q=GAMES[current.game].gen();current.firstTry=true;current.locked=false;
+  const L=Math.min(getLvl(current.level,current.game),current.max);
+  current.q=GAMES[current.game].gen(L);current.firstTry=true;current.wrong=0;current.locked=false;
   $('dots').innerHTML=Array.from({length:ROUND},(_,i)=>`<span class="dot ${i<current.idx?'done':''}"></span>`).join('');
   $('prompt').textContent=current.q.prompt;
   $('scene').innerHTML=current.q.scene;$('scene').style.display=current.q.scene?'flex':'none';
   $('opts').innerHTML='';
-  current.q.opts.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.group?' group':'');b.innerHTML=o.html;
+  current.q.opts.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.group?' group':'');b.innerHTML=o.html;b.dataset.ok=o.ok?1:'';
     b.onclick=()=>answer(b,o.ok);$('opts').appendChild(b)});
   sayPrompt();
 }
 function sayPrompt(){if(current.q)say(current.q.prompt)}
+function adjustLevel(easy){
+  const k=lvlKey(),s=data.streak[k]||(data.streak[k]={up:0,down:0});let l=data.lvl[k]||1;
+  if(easy){s.up++;s.down=0;if(s.up>=3&&l<current.max){l++;s.up=0;data.lvl[k]=l;return 'up'}}
+  else{s.down++;s.up=0;if(s.down>=2&&l>1){l--;s.down=0;data.lvl[k]=l;return 'down'}}
+  return null;
+}
 function answer(btn,ok){
   if(current.locked)return;
   const st=data.stats[current.game]||(data.stats[current.game]={played:0,first:0});
   if(ok){
     current.locked=true;btn.classList.add('right');
     st.played++;if(current.firstTry){st.first++;data.stars++}
-    save();burst(btn);say(pick(PRAISE));current.idx++;setTimeout(nextQ,1300);
+    const change=adjustLevel(current.firstTry);save();burst(btn);
+    say(change==='up'?'Level up! You are getting so good!':pick(PRAISE));
+    if(change==='up')$('prompt').textContent='🎉 Level up! 🎉';
+    current.idx++;setTimeout(nextQ,change==='up'?2000:1300);
   }else{
-    current.firstTry=false;btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');say('Try again!');
+    current.firstTry=false;current.wrong++;btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');btn.disabled=true;btn.style.opacity=.4;
+    if(current.wrong>=2){const r=[...document.querySelectorAll('#opts .opt')].find(b=>b.dataset.ok);if(r)r.classList.add('hint');say('Look, this one!')}
+    else say('Try again!');
   }
 }
 function burst(el){const r=el.getBoundingClientRect();
@@ -241,14 +299,16 @@ function openBook(){
 // ---------- parents ----------
 function openParent(){
   const rowsH=Object.entries(GAMES).map(([k,g])=>{const s=data.stats[k]||{played:0,first:0};
-    const pct=s.played?Math.round(100*s.first/s.played)+'%':'–';return `<tr><td>${g.em} ${g.title}</td><td>${s.played}</td><td>${pct}</td></tr>`}).join('');
-  $('statsTable').innerHTML=`<tr><th>Game</th><th>Answered</th><th>Right first time</th></tr>${rowsH}
-    <tr><td>⭐ Stars / 📒 Stickers</td><td>${data.stars}</td><td>${data.stickers.length}</td></tr>
-    <tr><td>⏱ Played today</td><td colspan="2">${Math.round(data.playedSec/60)} min</td></tr>`;
+    const pct=s.played?Math.round(100*s.first/s.played)+'%':'–';
+    const lv=['little','explorer'].filter(x=>MENUS[x].some(m=>m[0]===k)).map(x=>(x==='little'?'🐣':'🚀')+getLvl(x,k)).join(' ');
+    return `<tr><td>${g.em} ${g.title}</td><td>${lv}</td><td>${s.played}</td><td>${pct}</td></tr>`}).join('');
+  $('statsTable').innerHTML=`<tr><th>Game</th><th>Level</th><th>Answered</th><th>Right first time</th></tr>${rowsH}
+    <tr><td>⭐ Stars / 📒 Stickers</td><td></td><td>${data.stars}</td><td>${data.stickers.length}</td></tr>
+    <tr><td>⏱ Played today</td><td></td><td colspan="2">${Math.round(data.playedSec/60)} min</td></tr>`;
   $('limitInput').value=data.limit;$('voiceInput').checked=data.voice;show('parent');
 }
 function saveSettings(){data.limit=Math.max(0,parseInt($('limitInput').value)||0);data.voice=$('voiceInput').checked;save();openParent()}
-function resetAll(){if(!confirmReset())return;data.stars=0;data.stickers=[];data.stats={};save();openParent()}
+function resetAll(){if(!confirmReset())return;data.stars=0;data.stickers=[];data.stats={};data.lvl={};data.streak={};save();openParent()}
 let resetArmed=false;
 function confirmReset(){if(resetArmed){resetArmed=false;return true}resetArmed=true;
   document.querySelectorAll('#parent .small')[1].textContent='Tap again to confirm';
