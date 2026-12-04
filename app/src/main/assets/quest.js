@@ -70,7 +70,7 @@ function barChart(labels,vals,step){const max=Math.ceil(Math.max(...vals)/step)*
 // ---------------- question generators ----------------
 const G={
   pv:p=>{const n=R(p.min||10,p.max-1),s=String(n),i=R(0,s.length-1);const d=+s[i];if(!d)return G.pv(p);const v=d*10**(s.length-1-i);
-    const names=['ones','tens','hundreds','thousands','ten thousands','hundred thousands'];
+    const names=['ones','tens','hundreds','thousands','ten thousands','hundred thousands','millions'];
     if(Math.random()<.5)return PAD(v,`What is the value of the <b>${d}</b> in <b>${N(n)}</b>?`,'',[`${N(n)}: the ${d} is in the ${names[s.length-1-i]} column`,`so it is worth ${N(v)}`]);
     const parts=s.split('').map((x,k)=>+x*10**(s.length-1-k)).filter(x=>x);
     return PAD(n,`What number is ${parts.map(N).join(' + ')}?`,'',[`put each part in its column`,`answer: ${N(n)}`])},
@@ -136,9 +136,9 @@ const G={
   change:p=>{const price=p.pounds?R(101,1999)/100:R(5,95),paid=p.pounds?P([5,10,20]).toString():'£1';
     if(p.pounds){const ch=+(+paid-price).toFixed(2);if(ch<=0)return G.change(p);return PAD(ch.toFixed(2),`You buy something for £${price.toFixed(2)} and pay with a £${paid} note. How much change? (£)`,'',[`£${paid} − £${price.toFixed(2)}`,`= £${ch.toFixed(2)}`])}
     return PAD(100-price,`A toy costs ${price}p. You pay with £1. How much change? (p)`,'',[`£1 = 100p`,`100 − ${price} = ${100-price}p`])},
-  time:p=>{const h=R(1,12);const m=p.five?5*R(0,11):P([0,15,30,45]);const ans=timeWords(h,m);
+  time:p=>{const h=R(1,12);const m=p.five?5*R(0,11):p.half?P([0,30]):P([0,15,30,45]);const ans=timeWords(h,m);
     const d=new Set();const add=(hh,mm)=>{mm=((mm%60)+60)%60;hh=((hh-1+12)%12)+1;const w=timeWords(hh,mm);if(w!==ans)d.add(w)};
-    add(h,m+(p.five?5:15));add(h+1,m);add(Math.round(m/5)||12,h*5%60);add(h,m-(p.five?10:30));
+    add(h,m+(p.five?5:p.half?30:15));add(h+1,m);add(h-1,m);add(Math.round(m/5)||12,h*5%60);add(h,m-(p.five?10:30));
     return MC(ans,[...d],`What time does the clock show?`,clock(h,m,p.roman),[`the short red hand shows the hour`,`the long blue hand shows the minutes (each number = 5 minutes)`,`answer: ${ans}`])},
   clock24:p=>{const h=R(0,23),m=5*R(0,11);const h12=h%12||12,ap=h<12?'am':'pm';const ans=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
     if(Math.random()<.5)return MC(ans,[`${String((h+12)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`,`${String(h12).padStart(2,'0')}:${String(m).padStart(2,'0')}`,`${String(h).padStart(2,'0')}:${String((m+15)%60).padStart(2,'0')}`],`Write ${h12}:${String(m).padStart(2,'0')} ${ap} in 24-hour time`,'',[ap==='pm'?`pm: add 12 to the hour (${h12} + 12 = ${h})`:`am: keep the hour${h===0?' (12 am is 00)':''}`,ans]);
@@ -182,17 +182,102 @@ const G={
     if(t===1)return PAD(Math.abs(vals[i]-vals[j]),`How many more chose ${vals[i]>=vals[j]?lab[i]:lab[j]} than ${vals[i]>=vals[j]?lab[j]:lab[i]}?`,sc,[`${Math.max(vals[i],vals[j])} − ${Math.min(vals[i],vals[j])} = ${Math.abs(vals[i]-vals[j])}`]);
     const tot=vals.reduce((a,b)=>a+b,0);return PAD(tot,`How many children were asked altogether?`,sc,[`add all the bars: ${vals.join(' + ')} = ${tot}`])},
   word:p=>{const nm=P(NAMES_P),it=P(ITEMS),lv=p.lv;const t=R(0,lv>=4?5:3);
-    if(t===0){const a=R(lv*8,lv*60),b=R(lv*5,lv*40);return PAD(a+b,`${nm} has ${N(a)} ${it}. ${nm} gets ${N(b)} more. How many now?`,'',[`more means add`,`${N(a)} + ${N(b)} = ${N(a+b)}`])}
-    if(t===1){const a=R(lv*10,lv*70),b=R(lv*2,a-1);return PAD(a-b,`${nm} had ${N(a)} ${it} and gave away ${N(b)}. How many are left?`,'',[`gave away means take away`,`${N(a)} − ${N(b)} = ${N(a-b)}`])}
+    if(t===0){const a=lv===1?R(2,12):R(lv*8,lv*60),b=lv===1?R(1,8):R(lv*5,lv*40);return PAD(a+b,`${nm} has ${N(a)} ${it}. ${nm} gets ${N(b)} more. How many now?`,'',[`more means add`,`${N(a)} + ${N(b)} = ${N(a+b)}`])}
+    if(t===1){const a=lv===1?R(5,20):R(lv*10,lv*70),b=lv===1?R(1,a-1):R(lv*2,a-1);return PAD(a-b,`${nm} had ${N(a)} ${it} and gave away ${N(b)}. How many are left?`,'',[`gave away means take away`,`${N(a)} − ${N(b)} = ${N(a-b)}`])}
     if(t===2){const b=R(2,lv>=3?12:5),c=R(2,lv>=3?12:10);return PAD(b*c,`There are ${b} bags with ${c} ${it} in each. How many ${it} altogether?`,'',[`${b} lots of ${c}`,`${b} × ${c} = ${b*c}`])}
     if(t===3){const b=R(2,lv>=3?12:5),c=R(2,lv>=3?12:10);return PAD(c,`${b*c} ${it} are shared equally between ${b} children. How many each?`,'',[`share means divide`,`${b*c} ÷ ${b} = ${c}`])}
     if(t===4){const a=R(20,90),b=R(3,9),c=R(2,6);return PAD(a-b*c,`${nm} has £${a}. ${nm} buys ${c} books at £${b} each. How much is left? (£)`,'',[`step 1: ${c} × £${b} = £${b*c}`,`step 2: £${a} − £${b*c} = £${a-b*c}`])}
-    const a=R(3,9),b=R(10,40),c=R(2,5);return PAD((a*b)*c,`A box holds ${a} rows of ${b} ${it}. How many ${it} in ${c} boxes?`,'',[`step 1: one box = ${a} × ${b} = ${a*b}`,`step 2: ${c} boxes = ${a*b} × ${c} = ${a*b*c}`])}
+    const a=R(3,9),b=R(10,40),c=R(2,5);return PAD((a*b)*c,`A box holds ${a} rows of ${b} ${it}. How many ${it} in ${c} boxes?`,'',[`step 1: one box = ${a} × ${b} = ${a*b}`,`step 2: ${c} boxes = ${a*b} × ${c} = ${a*b*c}`])},
+  // ---- Year 1 ----
+  countPics:p=>{const n=R(p.min||5,p.max||20),e=P(['🍎','⭐','🐟','🚗','🎈','🐞']);let h='';for(let i=0;i<n;i+=5)h+=`<div class="row" style="font-size:34px">${e.repeat(Math.min(5,n-i))}</div>`;
+    return PAD(n,`How many are there?`,`<div>${h}</div>`,[`count in rows of 5: 5, 10, 15…`,`then count on the rest`,`there are ${n}`])},
+  oneMoreLess:p=>{const n=R(1,p.max),more=Math.random()<.5;const step=p.ten?10:1;if(!more&&n<=step)return G.oneMoreLess(p);
+    return PAD(more?n+step:n-step,`What is ${step===10?'10':'1'} ${more?'more':'less'} than ${n}?`,'',[`${more?'count on':'count back'} ${step}`,`${n} ${more?'+':'−'} ${step} = ${more?n+step:n-step}`])},
+  doubleHalf:p=>{const n=R(1,p.max||10);if(Math.random()<.5)return PAD(n*2,`Double ${n} = ?`,'',[`double means two lots: ${n} + ${n}`,`= ${n*2}`]);
+    return PAD(n,`Half of ${n*2} = ?`,'',[`share ${n*2} into 2 equal groups`,`each group has ${n}`])},
+  // ---- Year 6 ----
+  bodmas:p=>{const t=R(0,3),a=R(2,9),b=R(2,9),c=R(2,9);
+    if(t===0)return PAD(a+b*c,`${a} + ${b} × ${c} = ?`,'',[`multiply before adding`,`${b} × ${c} = ${b*c}`,`${a} + ${b*c} = ${a+b*c}`]);
+    if(t===1)return PAD((a+b)*c,`(${a} + ${b}) × ${c} = ?`,'',[`brackets first: ${a} + ${b} = ${a+b}`,`${a+b} × ${c} = ${(a+b)*c}`]);
+    if(t===2){const x=b*c+R(1,20);return PAD(x-b*c,`${x} − ${b} × ${c} = ?`,'',[`multiply first: ${b} × ${c} = ${b*c}`,`${x} − ${b*c} = ${x-b*c}`])}
+    const d=P([2,3,4,5]),q=R(2,9);return PAD(a*b+d*q/d,`${a} × ${b} + ${d*q} ÷ ${d} = ?`,'',[`× and ÷ before +`,`${a} × ${b} = ${a*b}`,`${d*q} ÷ ${d} = ${q}`,`${a*b} + ${q} = ${a*b+q}`])},
+  longDiv:p=>{const b=R(11,25),q=R(12,99);return PAD(q,`${N(b*q)} ÷ ${b} = ?`,'',[`how many ${b}s fit into the first digits?`,`work digit by digit, carrying the remainder`,`check: ${q} × ${b} = ${N(b*q)}`])},
+  fracMul:p=>{const a=R(1,4),b=P([2,3,4,5]),c=R(1,4),d=P([2,3,4,5,6]);if(a>=b||c>=d||gcd(a,b)>1||gcd(c,d)>1)return G.fracMul(p);const top=a*c,bot=b*d,g=gcd(top,bot);
+    return MC(FR(top/g,bot/g),[FR(a+c,b+d),FR(a*d,b*c),FR(top/g+1,bot/g)],`${FR(a,b)} × ${FR(c,d)} = ?`,'',[`multiply the tops: ${a} × ${c} = ${top}`,`multiply the bottoms: ${b} × ${d} = ${bot}`,`${top}/${bot}${g>1?` = ${top/g}/${bot/g}`:''}`])},
+  fracDiv:p=>{const a=1,b=P([2,3,4,5]),w=R(2,4);return MC(FR(1,b*w),[FR(w,b),FR(1,b+w),FR(b,w)],`${FR(a,b)} ÷ ${w} = ?`,'',[`dividing by ${w} makes each part ${w} times smaller`,`multiply the bottom by ${w}: ${b} × ${w} = ${b*w}`,`1/${b*w}`])},
+  fracDec:p=>{const L=[[1,2,'0.5'],[1,4,'0.25'],[3,4,'0.75'],[1,5,'0.2'],[2,5,'0.4'],[3,5,'0.6'],[1,8,'0.125'],[3,8,'0.375'],[5,8,'0.625'],[7,10,'0.7'],[9,20,'0.45'],[3,20,'0.15']];const [n,d,v]=P(L);
+    return PAD(v,`Write ${FR(n,d)} as a decimal`,'',[`a fraction means top ÷ bottom`,`${n} ÷ ${d} = ${v}`])},
+  ratio:p=>{const t=R(0,2);
+    if(t===0){const a=R(1,4),b=R(1,5),k=R(2,8);return PAD(b*k,`For every ${a} red beads there are ${b} blue beads. There are ${a*k} red beads. How many blue?`,'',[`${a*k} ÷ ${a} = ${k} groups`,`${k} × ${b} = ${b*k} blue`])}
+    if(t===1){const a=R(1,4),b=R(1,5),k=R(2,10),tot=(a+b)*k;if(a===b)return G.ratio(p);const bigger=Math.random()<.5;return PAD(bigger?b*k:a*k,`Share ${tot} sweets in the ratio ${a} : ${b}. How many does the ${bigger?'second':'first'} person get?`,'',[`total parts: ${a} + ${b} = ${a+b}`,`one part: ${tot} ÷ ${a+b} = ${k}`,`${bigger?b:a} parts × ${k} = ${(bigger?b:a)*k}`])}
+    const g=R(2,6),a=R(1,5),b=R(1,6);if(gcd(a,b)>1||a===b)return G.ratio(p);return MC(`${a} : ${b}`,[`${a*g} : ${b}`,`${b} : ${a}`,`${a+1} : ${b}`],`Simplify the ratio ${a*g} : ${b*g}`,'',[`divide both sides by ${g}`,`${a} : ${b}`])},
+  algebra:p=>{const t=R(0,3),a=R(2,9),x=R(2,12),b=R(1,20);
+    if(t===0)return PAD(a*x+b,`If n = ${x}, what is ${a}n + ${b}?`,'',[`${a}n means ${a} × n`,`${a} × ${x} = ${a*x}`,`${a*x} + ${b} = ${a*x+b}`]);
+    if(t===1)return PAD(x,`Solve: ${a}x + ${b} = ${a*x+b}`,'',[`take away ${b} from both sides: ${a}x = ${a*x}`,`divide by ${a}: x = ${x}`]);
+    if(t===2)return PAD(x,`Solve: ${a}x − ${b} = ${a*x-b}`,'',[`add ${b} to both sides: ${a}x = ${a*x}`,`divide by ${a}: x = ${x}`]);
+    const s=R(5,20);return PAD(s-x,`a + b = ${s}. If a = ${x}, what is b?`,'',[`${s} − ${x} = ${s-x}`])},
+  areaShapes:p=>{const t=R(0,2),b=R(2,14),h=R(2,12);
+    if(t===0){const bb=b%2?b+1:b;return PAD(bb*h/2,`A triangle has base ${bb} cm and height ${h} cm. What is its area? (cm²)`,'',[`area of a triangle = ½ × base × height`,`${bb} × ${h} = ${bb*h}`,`half of ${bb*h} = ${bb*h/2} cm²`])}
+    if(t===1)return PAD(b*h,`A parallelogram has base ${b} cm and height ${h} cm. What is its area? (cm²)`,'',[`area = base × height`,`${b} × ${h} = ${b*h} cm²`]);
+    const l=R(2,10),w=R(2,8),d=R(2,6);return PAD(l*w*d,`A cuboid is ${l} cm long, ${w} cm wide and ${d} cm high. What is its volume? (cm³)`,'',[`volume = length × width × height`,`${l} × ${w} = ${l*w}`,`${l*w} × ${d} = ${l*w*d} cm³`])},
+  mean:p=>{const n=R(3,p.hard?6:5),m=R(3,p.hard?30:12);let v=Array.from({length:n},()=>R(1,m*2));const s=v.reduce((a,b)=>a+b,0),r=s%n;v[0]+=r?n-r:0;const tot=v.reduce((a,b)=>a+b,0),mean=tot/n;
+    if(!p.hard||Math.random()<.4)return PAD(mean,`Find the mean of: ${v.join(', ')}`,'',[`add them: ${v.join(' + ')} = ${tot}`,`÷ ${n} (how many numbers) = ${mean}`]);
+    const sv=[...v].sort((a,b)=>a-b),t=R(0,1);
+    if(t===0){const range=sv[n-1]-sv[0];return PAD(range,`Find the range of: ${v.join(', ')}`,'',[`biggest − smallest`,`${sv[n-1]} − ${sv[0]} = ${range}`])}
+    const odd=n%2?v:v.slice(0,n-1),so=[...odd].sort((a,b)=>a-b),med=so[(so.length-1)/2];return PAD(med,`Find the median of: ${odd.join(', ')}`,'',[`put them in order: ${so.join(', ')}`,`the middle one is ${med}`])},
+  triAngle:p=>{const a=R(25,90),b=R(25,150-a);return PAD(180-a-b,`Two angles of a triangle are ${a}° and ${b}°. What is the third angle?`,'',[`angles in a triangle add up to 180°`,`${a} + ${b} = ${a+b}`,`180 − ${a+b} = ${180-a-b}°`])},
+  circle:p=>{const r=R(2,30);return Math.random()<.5?PAD(2*r,`A circle has a radius of ${r} cm. What is its diameter? (cm)`,'',[`diameter = 2 × radius`,`2 × ${r} = ${2*r} cm`]):PAD(r,`A circle has a diameter of ${2*r} cm. What is its radius? (cm)`,'',[`radius = half the diameter`,`${2*r} ÷ 2 = ${r} cm`])},
+  miles:p=>{const k=R(1,12);return Math.random()<.5?PAD(8*k,`5 miles ≈ 8 km. How many km is ${5*k} miles?`,'',[`${5*k} ÷ 5 = ${k}`,`${k} × 8 = ${8*k} km`]):PAD(5*k,`5 miles ≈ 8 km. How many miles is ${8*k} km?`,'',[`${8*k} ÷ 8 = ${k}`,`${k} × 5 = ${5*k} miles`])},
+  decMul:p=>{const a=R(1,9)/(P([10,100])),b=R(2,9);return PAD(dec(a*b),`${a} × ${b} = ?`,'',[`work out ${Math.round(a*(a<.1?100:10))} × ${b} = ${Math.round(a*(a<.1?100:10))*b}`,`put the decimal point back: ${dec(a*b)}`])},
+  // ---- Year 7 ----
+  integers:p=>{const a=R(-12,12)||3,b=P([-9,-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8,9]),t=R(0,3);const f=x=>x<0?`(${x})`:x;
+    if(t===0)return PAD(a*b,`${f(a)} × ${f(b)} = ?`,'',[`same signs → positive, different signs → negative`,`${Math.abs(a)} × ${Math.abs(b)} = ${Math.abs(a*b)}`,`answer: ${a*b}`]);
+    if(t===1)return PAD(a,`${f(a*b)} ÷ ${f(b)} = ?`,'',[`same signs → positive, different signs → negative`,`answer: ${a}`]);
+    if(t===2)return PAD(a-b,`${f(a)} − ${f(b)} = ?`,'',[`subtracting a negative is the same as adding`,`answer: ${a-b}`]);
+    return PAD(a+b,`${f(a)} + ${f(b)} = ?`,'',[`use a number line from ${a}`,`answer: ${a+b}`])},
+  roots:p=>{const t=R(0,2);if(t===0){const n=R(2,15);return PAD(n,`√${n*n} = ?`,'',[`which number times itself makes ${n*n}?`,`${n} × ${n} = ${n*n}`])}
+    if(t===1){const n=R(2,5);return PAD(n,`∛${n**3} = ?`,'',[`which number × itself × itself makes ${n**3}?`,`${n} × ${n} × ${n} = ${n**3}`])}
+    const b=R(2,5),e=R(2,b===2?6:3);return PAD(b**e,`${b}<sup>${e}</sup> = ?`,'',[`${Array(e).fill(b).join(' × ')}`,`= ${b**e}`])},
+  primeFac:p=>{const pr=[2,3,5,7];let fs=Array.from({length:R(2,4)},()=>P(pr)).sort((a,b)=>a-b);const n=fs.reduce((a,b)=>a*b,1);if(n>200)return G.primeFac(p);
+    const fmt=a=>a.join(' × ');const w1=[...fs];w1[w1.length-1]=w1[w1.length-1]===2?3:2;const w2=[...fs,2];const w3=fs.length>2?[fs[0],fs.slice(1).reduce((a,b)=>a*b,1)]:[1,n];
+    return MC(fmt(fs),[fmt(w1.sort((a,b)=>a-b)),fmt(w2),fmt(w3)],`Which is ${n} as a product of prime factors?`,'',[`keep dividing by primes: 2, 3, 5, 7`,`${n} = ${fmt(fs)}`])},
+  hcf:p=>{const g=R(2,12),a=R(2,7),b=R(2,7);if(gcd(a,b)!==1||a===b)return G.hcf(p);const x=g*a,y=g*b;
+    if(Math.random()<.5)return PAD(g,`What is the highest common factor (HCF) of ${x} and ${y}?`,'',[`list factors of both`,`the biggest one they share is ${g}`]);
+    const l=x*y/gcd(x,y);return PAD(l,`What is the lowest common multiple (LCM) of ${x} and ${y}?`,'',[`list multiples of ${x}: ${x}, ${2*x}, ${3*x}…`,`the first one that is also a multiple of ${y} is ${l}`])},
+  simplify:p=>{const L='abcxyz',v=L[R(0,5)],w=L[(L.indexOf(v)+R(1,5))%6];const a=R(2,9),b=R(1,9),c=R(1,8),d=R(1,9);const sgn=Math.random()<.4;
+    const A=sgn?a-b:a+b;if(A<=0)return G.simplify(p);const t=x=>x===1?'':x;
+    const ans=`${t(A)}${v} + ${t(c+d)}${w}`;
+    return MC(ans,[`${t(A+c)}${v} + ${t(d)}${w}`,`${t(a)}${v} + ${t(b+c+d)}${w}`,`${A+c+d}${v}${w}`],`Simplify: ${a}${v} + ${t(c)}${w} ${sgn?'−':'+'} ${t(b)}${v} + ${t(d)}${w}`,'',[`collect the ${v} terms: ${a} ${sgn?'−':'+'} ${b} = ${A}`,`collect the ${w} terms: ${c} + ${d} = ${c+d}`,ans])},
+  expand:p=>{const a=R(2,9),b=R(1,9),v=P(['x','y','n']);const neg=Math.random()<.4;const ans=`${a}${v} ${neg?'−':'+'} ${a*b}`;
+    return MC(ans,[`${a}${v} ${neg?'−':'+'} ${b}`,`${a+b}${v}`,`${a}${v} ${neg?'+':'−'} ${a*b}`],`Expand: ${a}(${v} ${neg?'−':'+'} ${b})`,'',[`multiply everything inside the bracket by ${a}`,`${a} × ${v} = ${a}${v}, ${a} × ${b} = ${a*b}`,ans])},
+  equations:p=>{const t=R(0,2),a=R(2,9),x=R(-5,12),b=R(1,30);
+    if(t===0)return PAD(x,`Solve: ${a}x + ${b} = ${a*x+b}`,'',[`− ${b} from both sides: ${a}x = ${a*x}`,`÷ ${a}: x = ${x}`]);
+    if(t===1){const c=R(1,a-1);return PAD(x,`Solve: ${a}x + ${b} = ${c}x + ${b+(a-c)*x}`,'',[`take ${c}x from both sides: ${a-c}x + ${b} = ${b+(a-c)*x}`,`− ${b}: ${a-c}x = ${(a-c)*x}`,`÷ ${a-c}: x = ${x}`])}
+    const k=R(2,6),y=R(1,10);return PAD(k*y,`Solve: x ÷ ${k} = ${y}`,'',[`multiply both sides by ${k}`,`x = ${k*y}`])},
+  nth:p=>{const a=R(2,9)*P([1,1,-1]),b=R(-6,10);const seq=[1,2,3,4].map(n=>a*n+b);const t=x=>x===0?'':x>0?` + ${x}`:` − ${-x}`;
+    if(Math.random()<.5)return MC(`${a}n${t(b)}`,[`${b}n${t(a)}`,`n${t(a)}`,`${a}n${t(b+1)}`],`What is the nth term of: ${seq.join(', ')}, …?`,'',[`the difference is ${a}, so start with ${a}n`,`${a} × 1 = ${a}; the first term is ${seq[0]}, so adjust by ${b}`,`${a}n${t(b)}`]);
+    const k=R(10,30);return PAD(a*k+b,`The nth term is ${a}n${t(b)}. What is the ${k}th term?`,'',[`put n = ${k}`,`${a} × ${k}${t(b)} = ${a*k+b}`])},
+  fdp:p=>{const L=[[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[1,20],[3,20],[1,25],[1,8],[3,8]];const [n,d]=P(L);const v=n/d;const t=R(0,2);
+    if(t===0)return PAD(dec(v*100),`Write ${FR(n,d)} as a percentage (%)`,'',[`${n} ÷ ${d} = ${dec(v)}`,`× 100 = ${dec(v*100)}%`]);
+    if(t===1)return PAD(dec(v),`Write ${dec(v*100)}% as a decimal`,'',[`÷ 100`,`${dec(v)}`]);
+    return MC(FR(n,d),[FR(d,n),FR(n,d*10),FR(n+1,d)],`Write ${dec(v)} as a fraction in simplest form`,'',[`${dec(v)} = ${dec(v*100)}/100`,`simplify: ${n}/${d}`])},
+  pctChange:p=>{const a=R(2,30)*10,pc=P([5,10,15,20,25,30,40,50]),up=Math.random()<.5;const v=up?a*(100+pc)/100:a*(100-pc)/100;
+    return PAD(dec(v),`${up?'Increase':'Decrease'} £${a} by ${pc}%. (£)`,'',[`${pc}% of ${a} = ${dec(a*pc/100)}`,`${a} ${up?'+':'−'} ${dec(a*pc/100)} = ${dec(v)}`])},
+  prob:p=>{const r=R(1,6),b=R(1,6),g=R(0,5),tot=r+b+g;const pick=P([['red',r],['blue',b],...(g?[['green',g]]:[])]);const gg=gcd(pick[1],tot);
+    if(Math.random()<.3){const t=R(1,6);return MC(FR(1,6),[FR(t,6)===FR(1,6)?FR(2,6):FR(t,6),FR(1,2),FR(6,1)],`What is the probability of rolling a ${t} on a fair dice?`,'',[`there are 6 equally likely outcomes`,`only one is a ${t}: 1/6`])}
+    return MC(FR(pick[1]/gg,tot/gg),[FR(pick[1],tot+1),FR(tot-pick[1]||1,tot),FR(1,pick[1]+1)],`A bag has ${r} red, ${b} blue${g?` and ${g} green`:''} balls. What is the probability of picking ${pick[0]}?`,'',[`total balls: ${tot}`,`${pick[0]} balls: ${pick[1]}`,`probability = ${pick[1]}/${tot}${gg>1?` = ${pick[1]/gg}/${tot/gg}`:''}`])},
+  polygon:p=>{const n=R(3,10),names={3:'triangle',4:'quadrilateral',5:'pentagon',6:'hexagon',7:'heptagon',8:'octagon',9:'nonagon',10:'decagon'};
+    if(Math.random()<.5)return PAD((n-2)*180,`What do the interior angles of a ${names[n]} add up to? (°)`.replace(' a o',' an o'),'',[`(sides − 2) × 180°`,`(${n} − 2) × 180 = ${(n-2)*180}°`]);
+    const a=R(40,140),b=R(40,180-a-10),c=180-a-b;return PAD(c,`Three angles sit on a straight line: ${a}°, ${b}° and x. What is x?`,'',[`angles on a straight line add up to 180°`,`180 − ${a} − ${b} = ${c}°`])},
 };
 
 // ---------------- the levels ----------------
 const S=(t,g,p={})=>({t,g,p});
 const YEARS={
+ 1:[S('Count objects to 20','countPics',{min:5,max:20}),S('Count in 2s, 5s, 10s','seq',{steps:[2,5,10],from:5}),S('One more, one less','oneMoreLess',{max:50}),
+    S('Compare numbers to 50','compare',{max:50}),S('Number bonds to 10 and 20','bonds',{targets:[10,20]}),S('Add within 20','add',{a:[1,12],b:[1,8]}),
+    S('Subtract within 20','sub',{a:[5,20],b:[1,9]}),S('Doubles and halves','doubleHalf',{max:10}),S('Halves and quarters','fracShape',{dens:[2,4]}),
+    S("O'clock and half past",'time',{half:true}),S('2D shapes','shapes2d',{}),S('Word problems','word',{lv:1})],
  2:[S('Tens and ones','pv',{max:100}),S('Count in 2s, 3s, 5s, 10s','seq',{steps:[2,3,5,10]}),S('Compare numbers to 100','compare',{max:100}),
     S('Number bonds to 20 and 100','bonds',{targets:[20,100],tens:true}),S('Add 2-digit numbers','add',{a:[10,70],b:[3,29]}),S('Subtract 2-digit numbers','sub',{a:[20,99],b:[3,39]}),
     S('Missing numbers','missing',{r:[3,40]}),S('2, 5 and 10 times tables','times',{tables:[2,5,10]}),S('Divide by 2, 5 and 10','divide',{tables:[2,5,10]}),
@@ -215,7 +300,16 @@ const YEARS={
     S('4-digit × 1-digit','mulBig',{a:[1001,4999],b:[3,9]}),S('Long multiplication','mulBig',{a:[12,99],b:[13,49]}),S('Division with remainders','divRem',{b:[3,9],q:[12,99]}),
     S('Compare fractions','fracCompare',{dens:[2,3,4,5,6,8]}),S('Add and subtract fractions','fracAddRelated',{}),S('Mixed numbers','mixed',{}),S('Fraction × whole number','fracWhole',{}),
     S('Decimals and rounding','decimals',{hard:true}),S('Percentages','percent',{}),S('Missing angles','missingAngle',{point:true}),S('Reflex angles','angleType',{reflex:true}),
-    S('Area and perimeter','perimeter',{max:15,area:true,reverse:true}),S('Money problems','change',{pounds:true}),S('Multi-step word problems','word',{lv:5})]
+    S('Area and perimeter','perimeter',{max:15,area:true,reverse:true}),S('Money problems','change',{pounds:true}),S('Multi-step word problems','word',{lv:5})],
+ 6:[S('Numbers to 10,000,000','pv',{min:100000,max:10000000}),S('Order of operations','bodmas',{}),S('Long division','longDiv',{}),
+    S('Long multiplication','mulBig',{a:[102,999],b:[12,39]}),S('Multiply fractions','fracMul',{}),S('Divide fractions','fracDiv',{}),
+    S('Fractions to decimals','fracDec',{}),S('Multiply decimals','decMul',{}),S('Percentages','percent',{}),S('Ratio','ratio',{}),
+    S('Algebra','algebra',{}),S('Area and volume','areaShapes',{}),S('Mean average','mean',{}),S('Angles in triangles','triAngle',{}),
+    S('Circles','circle',{}),S('Miles and km','miles',{}),S('Negative numbers','negative',{}),S('Multi-step problems','word',{lv:6})],
+ 7:[S('Negative numbers: × ÷ + −','integers',{}),S('Powers and roots','roots',{}),S('Prime factors','primeFac',{}),S('HCF and LCM','hcf',{}),
+    S('Simplify expressions','simplify',{}),S('Expand brackets','expand',{}),S('Solve equations','equations',{}),S('Sequences: nth term','nth',{}),
+    S('Fractions, decimals, %','fdp',{}),S('Percentage change','pctChange',{}),S('Ratio and sharing','ratio',{}),S('Probability','prob',{}),
+    S('Mean, median, range','mean',{hard:true}),S('Angles in shapes','polygon',{}),S('Area and volume','areaShapes',{}),S('Order of operations','bodmas',{})]
 };
 const QN=10,BOSSN=15,PASS=0.8;
 
@@ -248,7 +342,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`
 <section id="qmap" class="screen"><div class="bar"><button class="icon" onclick="show('home')">🏠</button><span class="stars" id="qstars"></span></div>
- <h2>🏆 Maths Quest</h2><div class="tabs" id="qtabs"></div><div class="prog"><div id="qprog"></div></div><div id="qlist" style="width:100%;display:flex;flex-direction:column;align-items:center;padding-bottom:30px"></div></section>
+ <h2>🏆 Maths Quest</h2><div class="sub" style="margin:-6px 0 10px">Pick your year · pass each level to unlock the next</div><div class="tabs" id="qtabs"></div><div class="prog"><div id="qprog"></div></div><div id="qlist" style="width:100%;display:flex;flex-direction:column;align-items:center;padding-bottom:30px"></div></section>
 <section id="qgame" class="screen"><div class="bar"><button class="icon" onclick="Quest.map()">🗺️</button><span class="stars" id="qcount"></span><button class="icon" onclick="Quest.speak()">🔊</button></div>
  <div style="font-size:15px;opacity:.7" id="qtitle"></div><div class="qprompt" id="qprompt"></div><div class="qscene" id="qscene"></div>
  <div id="qinput" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
@@ -260,7 +354,8 @@ document.body.insertAdjacentHTML('beforeend',`
 data.quest=data.quest||{done:{},all:false};
 let year=2,cur=null;
 const key=(y,i)=>y+'-'+i;
-const yearOpen=y=>y===2||data.quest.all||!!data.quest.done[key(y-1,'boss')];
+const YLIST=[1,2,3,4,5,6,7],AGE={1:'5–6',2:'6–7',3:'7–8',4:'8–9',5:'9–10',6:'10–11',7:'11–12'};
+const yearOpen=y=>y<=2||data.quest.all||!!data.quest.done[key(y-1,'boss')];
 const stageOpen=(y,i)=>data.quest.all||(yearOpen(y)&&(i===0||!!data.quest.done[key(y,i-1)]));
 const bossOpen=y=>data.quest.all||(yearOpen(y)&&YEARS[y].every((_,i)=>data.quest.done[key(y,i)]));
 const starTxt=n=>'⭐'.repeat(n)+'☆'.repeat(3-n);
@@ -269,14 +364,14 @@ function speakText(html){let t=html.replace(/<span class="fr"><span>([^<]*)<\/sp
   return t}
 
 const Quest={
-  open(){year=Math.max(...[2,3,4,5].filter(yearOpen));this.map()},
+  open(){year=Math.max(...YLIST.filter(yearOpen));this.map()},
   map(){
     $('qstars').textContent='⭐ '+data.stars;
-    $('qtabs').innerHTML=[2,3,4,5].map(y=>`<button class="tab ${y===year?'on':''}" onclick="Quest.year(${y})">${yearOpen(y)?'':'🔒 '}Year ${y}</button>`).join('');
+    $('qtabs').innerHTML=YLIST.map(y=>`<button class="tab ${y===year?'on':''}" onclick="Quest.year(${y})">${yearOpen(y)?'':'🔒 '}Year ${y}<br><small style="font-size:13px">age ${AGE[y]}</small></button>`).join('');
     const st=YEARS[year],done=st.filter((_,i)=>data.quest.done[key(year,i)]).length;$('qprog').style.width=(100*done/st.length)+'%';
     $('qlist').innerHTML=st.map((s,i)=>{const d=data.quest.done[key(year,i)]||0,o=stageOpen(year,i);
       return `<button class="stage ${d?'done':''} ${o?'':'lock'}" onclick="Quest.start(${year},${i})"><span class="no">${o?i+1:'🔒'}</span><span>${s.t}</span><span class="st">${d?starTxt(d):''}</span></button>`}).join('')+
-      `<button class="stage boss ${bossOpen(year)?'':'lock'} ${data.quest.done[key(year,'boss')]?'done':''}" onclick="Quest.start(${year},'boss')"><span class="no">👑</span><span><b>Year ${year} Challenge</b><br><small>${BOSSN} mixed questions · pass to unlock Year ${year+1>5?'… you win!':year+1}</small></span><span class="st">${data.quest.done[key(year,'boss')]?starTxt(data.quest.done[key(year,'boss')]):''}</span></button>`;
+      `<button class="stage boss ${bossOpen(year)?'':'lock'} ${data.quest.done[key(year,'boss')]?'done':''}" onclick="Quest.start(${year},'boss')"><span class="no">👑</span><span><b>Year ${year} Challenge</b><br><small>${BOSSN} mixed questions · pass to unlock Year ${year+1>7?'… you win!':year+1}</small></span><span class="st">${data.quest.done[key(year,'boss')]?starTxt(data.quest.done[key(year,'boss')]):''}</span></button>`;
     show('qmap')},
   year(y){year=y;this.map()},
   start(y,i){
@@ -325,7 +420,7 @@ const Quest={
       $('qrtext').innerHTML=`${cur.first} out of ${cur.total} right first time<br>New sticker: ${s}`;say(cur.i==='boss'?`Amazing! You finished Year ${cur.y}!`:'Level passed! Well done!');
       const nextI=cur.i==='boss'?null:(cur.i+1<YEARS[cur.y].length?cur.i+1:'boss');
       $('qrbtns').innerHTML=(nextI!==null?`<button class="big" style="background:var(--mint);justify-content:center" onclick="Quest.start(${cur.y},${nextI==='boss'?"'boss'":nextI})">▶️ Next level</button>`:
-        (cur.y<5?`<button class="big" style="background:var(--mint);justify-content:center" onclick="Quest.year(${cur.y+1})">🚀 Go to Year ${cur.y+1}</button>`:''))+
+        (cur.y<7?`<button class="big" style="background:var(--mint);justify-content:center" onclick="Quest.year(${cur.y+1})">🚀 Go to Year ${cur.y+1}</button>`:''))+
         `<button class="big" style="background:var(--orange);justify-content:center" onclick="Quest.map()">🗺️ Level map</button>`;
     }else{
       $('qrtitle').textContent='Nearly there!';$('qrtext').innerHTML=`${cur.first} out of ${cur.total} right first time.<br>You need ${Math.ceil(cur.total*PASS)} to pass. Try again!`;say('Nearly there! Try again, you can do it!');
@@ -338,7 +433,7 @@ window.Quest=Quest;
 // Parent corner additions: unlock all + progress
 const _openParent=window.openParent;
 window.openParent=function(){_openParent();
-  const rows=[2,3,4,5].map(y=>{const d=YEARS[y].filter((_,i)=>data.quest.done[key(y,i)]).length;return `<tr><td>🏆 Quest Year ${y}</td><td></td><td>${d} / ${YEARS[y].length}</td><td>${data.quest.done[key(y,'boss')]?'✅ passed':''}</td></tr>`}).join('');
+  const rows=YLIST.map(y=>{const d=YEARS[y].filter((_,i)=>data.quest.done[key(y,i)]).length;return `<tr><td>🏆 Quest Year ${y}</td><td></td><td>${d} / ${YEARS[y].length}</td><td>${data.quest.done[key(y,'boss')]?'✅ passed':''}</td></tr>`}).join('');
   $('statsTable').insertAdjacentHTML('beforeend',rows);
   if(!$('unlockAll'))$('voiceInput').parentElement.insertAdjacentHTML('afterend',`<label><input type="checkbox" id="unlockAll" style="width:24px;height:24px"> Unlock all Maths Quest levels (let your child start at any year)</label>`);
   $('unlockAll').checked=!!data.quest.all};
