@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Maths Stars</title>
+<style>
+  :root{--bg:#FFF7E8;--ink:#2B2D42;--sun:#FFC93C;--sky:#6EC6FF;--mint:#7BD389;--pink:#FF8FAB;--purple:#A78BFA;--orange:#FF9F45}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Comic Sans MS","Chalkboard SE","Baloo 2",system-ui,sans-serif;overflow:hidden}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:18px;overflow-y:auto}
+  .screen.on{display:flex}
+  h1{font-size:44px;margin:14px 0 4px;text-align:center}
+  h2{font-size:30px;margin:8px 0 14px;text-align:center}
+  .sub{font-size:18px;opacity:.7;margin-bottom:18px;text-align:center}
+  .big{width:100%;max-width:520px;border:none;border-radius:28px;padding:22px;margin:10px 0;font:inherit;font-size:28px;color:#fff;
+       box-shadow:0 8px 0 rgba(0,0,0,.15);display:flex;align-items:center;gap:16px;text-align:left}
+  .big:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+  .big .em{font-size:52px}
+  .big small{display:block;font-size:17px;opacity:.9}
+  .bar{width:100%;max-width:620px;display:flex;justify-content:space-between;align-items:center}
+  .icon{border:none;background:#fff;border-radius:50%;width:58px;height:58px;font-size:28px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .stars{font-size:22px;background:#fff;border-radius:20px;padding:8px 14px}
+  .dots{display:flex;gap:8px}
+  .dot{width:16px;height:16px;border-radius:50%;background:#e6dccb}
+  .dot.done{background:var(--mint)}
+  .prompt{font-size:32px;text-align:center;margin:14px 0 8px;min-height:44px}
+  .scene{background:#fff;border-radius:28px;padding:16px;width:100%;max-width:620px;min-height:170px;display:flex;flex-wrap:wrap;
+         justify-content:center;align-items:center;gap:6px;font-size:46px;box-shadow:0 6px 0 rgba(0,0,0,.06)}
+  .row{display:flex;gap:6px;justify-content:center;align-items:center;width:100%;flex-wrap:wrap}
+  .plus{font-size:46px;color:var(--orange);margin:0 10px}
+  .gone{opacity:.25;position:relative}
+  .gone::after{content:"✖";position:absolute;left:0;right:0;top:-4px;text-align:center;color:#e63946;font-size:46px;opacity:1}
+  .opts{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:22px;width:100%;max-width:620px}
+  .opt{border:none;background:#fff;border-radius:26px;min-width:110px;min-height:110px;font:inherit;font-size:54px;color:var(--ink);
+       box-shadow:0 7px 0 rgba(0,0,0,.12);padding:10px}
+  .opt:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+  .opt.group{flex:1;min-width:140px;font-size:38px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2px}
+  .opt.right{background:var(--mint);color:#fff}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+  .pop{position:fixed;font-size:60px;pointer-events:none;animation:pop 1s forwards}
+  @keyframes pop{from{transform:translateY(0) scale(.5);opacity:1}to{transform:translateY(-220px) scale(1.4);opacity:0}}
+  .reward{font-size:130px;animation:bounce 1s infinite alternate}
+  @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-20px)}}
+  .book{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:40px;max-width:520px;background:#fff;border-radius:24px;padding:14px;min-height:70px}
+  table{width:100%;max-width:520px;border-collapse:collapse;background:#fff;border-radius:20px;overflow:hidden;font-size:18px}
+  td,th{padding:12px;border-bottom:1px solid #eee;text-align:left}
+  .small{border:none;border-radius:18px;padding:14px 20px;font:inherit;font-size:18px;margin:8px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  label{font-size:18px;margin:10px 0;display:flex;gap:10px;align-items:center}
+  input[type=number]{font:inherit;font-size:18px;width:80px;padding:6px;border-radius:10px;border:2px solid #ddd}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen on">
+  <div class="bar"><span></span><button class="icon" onclick="openParent()" aria-label="Parents">⚙️</button></div>
+  <h1>🌟 Maths Stars 🌟</h1>
+  <div class="sub">Who is playing today?</div>
+  <button class="big" style="background:var(--pink)" onclick="openLevel('little')"><span class="em">🐣</span><span>Little Stars<small>Age 3 · counting, shapes, colours</small></span></button>
+  <button class="big" style="background:var(--sky)" onclick="openLevel('explorer')"><span class="em">🚀</span><span>Explorers<small>Age 5 · numbers to 20, add, take away</small></span></button>
+  <button class="big" style="background:var(--purple)" onclick="openBook()"><span class="em">📒</span><span>My Stickers<small>See everything you have won</small></span></button>
+</section>
+
+<!-- GAME MENU -->
+<section id="menu" class="screen">
+  <div class="bar"><button class="icon" onclick="show('home')">🏠</button><span class="stars" id="starCount">⭐ 0</span></div>
+  <h2 id="menuTitle"></h2>
+  <div id="menuList" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div class="bar"><button class="icon" onclick="quitGame()">🏠</button><div class="dots" id="dots"></div><button class="icon" onclick="sayPrompt()">🔊</button></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="scene" id="scene"></div>
+  <div class="opts" id="opts"></div>
+</section>
+
+<!-- REWARD -->
+<section id="reward" class="screen" style="justify-content:center">
+  <h1>Well done!</h1>
+  <div class="reward" id="rewardSticker">🦁</div>
+  <div class="sub" style="font-size:24px">You won a new sticker!</div>
+  <button class="big" style="background:var(--mint);justify-content:center" onclick="startGame(current.game)">▶️ Play again</button>
+  <button class="big" style="background:var(--orange);justify-content:center" onclick="openLevel(current.level)">🎮 Other games</button>
+</section>
+
+<!-- STICKER BOOK -->
+<section id="book" class="screen">
+  <div class="bar"><button class="icon" onclick="show('home')">🏠</button><span></span></div>
+  <h2>📒 My Stickers</h2>
+  <div class="book" id="bookList"></div>
+</section>
+
+<!-- PARENTS -->
+<section id="parent" class="screen">
+  <div class="bar"><button class="icon" onclick="show('home')">🏠</button><span></span></div>
+  <h2>Parent corner</h2>
+  <table id="statsTable"></table>
+  <label>Daily play limit (minutes, 0 = no limit): <input type="number" id="limitInput" min="0" max="240"></label>
+  <label><input type="checkbox" id="voiceInput" style="width:24px;height:24px"> Read questions aloud</label>
+  <div><button class="small" onclick="saveSettings()">💾 Save</button><button class="small" onclick="resetAll()">🗑 Reset progress</button></div>
+</section>
+
+<!-- TIME UP -->
+<section id="timeup" class="screen" style="justify-content:center">
+  <div class="reward">😴</div>
+  <h1>Time for a break!</h1>
+  <div class="sub" style="font-size:22px">Great playing today. Come back tomorrow!</div>
+</section>
+
+<script>
+// ---------- storage ----------
+const KEY='mathsStars.v1';
+let data={stars:0,stickers:[],stats:{},limit:0,voice:true,today:'',playedSec:0};
+try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+const todayStr=()=>new Date().toISOString().slice(0,10);
+if(data.today!==todayStr()){data.today=todayStr();data.playedSec=0;save()}
+
+// ---------- speech (Android TTS bridge, browser fallback) ----------
+function say(t){
+  if(!data.voice) return;
+  try{ if(window.Android&&Android.speak){Android.speak(t);return} }catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-GB'; u.rate=.9; speechSynthesis.speak(u);}catch(e){}
+}
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function numOpts(ans,min,max,n=3){const s=new Set([ans]);let guard=0;while(s.size<n&&guard++<100){const v=ans+rnd(-3,3);if(v>=min&&v<=max)s.add(v)}while(s.size<n)s.add(rnd(min,max));return shuffle([...s])}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on')}
+const THINGS=[['🍎','apples'],['🐟','fish'],['⭐','stars'],['🚗','cars'],['🐥','chicks'],['🎈','balloons'],['🍌','bananas'],['🐞','ladybirds'],['⚽','balls'],['🧁','cupcakes']];
+const STICKERS=['🦁','🐯','🐼','🐨','🐸','🦄','🐙','🦋','🐬','🦖','🐝','🦒','🐘','🦊','🐧','🌈','🚀','🌻','🍉','🎉'];
+const PRAISE=['Well done!','Brilliant!','Super!','Great job!','Amazing!','Yes, that is right!'];
+const items=(em,n)=>Array.from({length:n},()=>`<span>${em}</span>`).join('');
+function rows(em,n){let h='';for(let i=0;i<n;i+=5)h+=`<div class="row">${items(em,Math.min(5,n-i))}</div>`;return h}
+
+// shapes as SVG
+const SHAPES={
+  circle:'<circle cx="50" cy="50" r="40"/>',
+  square:'<rect x="12" y="12" width="76" height="76" rx="6"/>',
+  triangle:'<polygon points="50,8 92,88 8,88"/>',
+  star:'<polygon points="50,6 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38"/>',
+  heart:'<path d="M50 88 L12 50 A20 20 0 0 1 50 22 A20 20 0 0 1 88 50 Z"/>',
+  rectangle:'<rect x="6" y="26" width="88" height="48" rx="6"/>'
+};
+const COLOURS={red:'#E63946',blue:'#3A86FF',yellow:'#FFC93C',green:'#2DC653',orange:'#FF8C42',purple:'#9B5DE5',pink:'#FF70A6'};
+const svg=(shape,col,size=86)=>`<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="${col}">${SHAPES[shape]}</svg>`;
+
+// ---------- question generators ----------
+const GAMES={
+  count5:{level:'little',title:'Count to 5',em:'🍎',color:'var(--pink)',gen:()=>countQ(1,5)},
+  count10:{level:'little',title:'Count to 10',em:'🐥',color:'var(--orange)',gen:()=>countQ(1,10)},
+  shapes:{level:'little',title:'Find the shape',em:'🔺',color:'var(--purple)',gen:()=>{
+    const pool=shuffle(['circle','square','triangle','star','heart']).slice(0,3), ans=pick(pool), col=pick(Object.values(COLOURS));
+    return {prompt:`Find the ${ans}`,scene:'',opts:pool.map(s=>({html:svg(s,col),ok:s===ans}))}}},
+  colours:{level:'little',title:'Colours',em:'🎨',color:'var(--mint)',gen:()=>{
+    const names=shuffle(Object.keys(COLOURS)).slice(0,3), ans=pick(names), shape=pick(['circle','star','heart']);
+    return {prompt:`Find the ${ans} one`,scene:'',opts:names.map(n=>({html:svg(shape,COLOURS[n]),ok:n===ans}))}}},
+  count20:{level:'explorer',title:'Count to 20',em:'🔢',color:'var(--sky)',gen:()=>countQ(6,20)},
+  add:{level:'explorer',title:'Adding',em:'➕',color:'var(--mint)',gen:()=>{
+    const a=rnd(1,5),b=rnd(1,5),[e,name]=pick(THINGS);
+    return {prompt:`${a} add ${b} makes?`,scene:`<div class="row" style="font-size:34px">${items(e,a)}<span class="plus">+</span>${items(e,b)}</div>`,
+            opts:numOpts(a+b,1,10).map(v=>({html:v,ok:v===a+b}))}}},
+  takeaway:{level:'explorer',title:'Take away',em:'➖',color:'var(--orange)',gen:()=>{
+    const a=rnd(3,10),b=rnd(1,a-1),[e]=pick(THINGS);
+    let h='';for(let i=0;i<a;i++)h+=`<span class="${i>=a-b?'gone':''}">${e}</span>`;
+    return {prompt:`${a} take away ${b} leaves?`,scene:h,opts:numOpts(a-b,0,10).map(v=>({html:v,ok:v===a-b}))}}},
+  moreless:{level:'explorer',title:'More or less',em:'⚖️',color:'var(--purple)',gen:()=>{
+    let a=rnd(1,10),b=rnd(1,10);while(b===a)b=rnd(1,10);
+    const more=Math.random()<.5,[e]=pick(THINGS),ans=more?Math.max(a,b):Math.min(a,b);
+    return {prompt:`Which has ${more?'more':'fewer'}?`,scene:'',
+            opts:[a,b].map(v=>({html:items(e,v),ok:v===ans,group:true}))}}},
+  bonds:{level:'explorer',title:'Make 10',em:'🔟',color:'var(--pink)',gen:()=>{
+    const a=rnd(1,9),need=10-a;
+    const cell=i=>`<span>${i<a?'🔴':'⚪'}</span>`;
+    let r1='',r2='';for(let i=0;i<5;i++){r1+=cell(i);r2+=cell(i+5)}
+    return {prompt:`${a} and what makes 10?`,scene:`<div class="row">${r1}</div><div class="row">${r2}</div>`,
+            opts:numOpts(need,1,9).map(v=>({html:v,ok:v===need}))}}}
+};
+function countQ(min,max){const n=rnd(min,max),[e,name]=pick(THINGS);
+  return {prompt:`How many ${name}?`,scene:rows(e,n),opts:numOpts(n,Math.max(1,min-2),max).map(v=>({html:v,ok:v===n}))}}
+
+// ---------- game flow ----------
+const ROUND=5;
+let current={level:'little',game:null,q:null,idx:0,firstTry:true,locked:false};
+function openLevel(level){
+  current.level=level;
+  $('menuTitle').textContent=level==='little'?'🐣 Little Stars':'🚀 Explorers';
+  $('starCount').textContent='⭐ '+data.stars;
+  $('menuList').innerHTML=Object.entries(GAMES).filter(([k,g])=>g.level===level).map(([k,g])=>
+    `<button class="big" style="background:${g.color}" onclick="startGame('${k}')"><span class="em">${g.em}</span><span>${g.title}</span></button>`).join('');
+  show('menu'); say(level==='little'?'Little Stars. Pick a game!':'Explorers. Pick a game!');
+}
+function timeUp(){return data.limit>0&&data.playedSec>=data.limit*60}
+function startGame(k){
+  if(timeUp()){show('timeup');say('Time for a break!');return}
+  current.game=k;current.idx=0;show('game');nextQ();
+}
+function nextQ(){
+  if(current.idx>=ROUND){return finishRound()}
+  current.q=GAMES[current.game].gen();current.firstTry=true;current.locked=false;
+  $('dots').innerHTML=Array.from({length:ROUND},(_,i)=>`<span class="dot ${i<current.idx?'done':''}"></span>`).join('');
+  $('prompt').textContent=current.q.prompt;
+  $('scene').innerHTML=current.q.scene;$('scene').style.display=current.q.scene?'flex':'none';
+  $('opts').innerHTML='';
+  current.q.opts.forEach(o=>{const b=document.createElement('button');b.className='opt'+(o.group?' group':'');b.innerHTML=o.html;
+    b.onclick=()=>answer(b,o.ok);$('opts').appendChild(b)});
+  sayPrompt();
+}
+function sayPrompt(){if(current.q)say(current.q.prompt)}
+function answer(btn,ok){
+  if(current.locked)return;
+  const st=data.stats[current.game]||(data.stats[current.game]={played:0,first:0});
+  if(ok){
+    current.locked=true;btn.classList.add('right');
+    st.played++;if(current.firstTry){st.first++;data.stars++}
+    save();burst(btn);say(pick(PRAISE));current.idx++;setTimeout(nextQ,1300);
+  }else{
+    current.firstTry=false;btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');say('Try again!');
+  }
+}
+function burst(el){const r=el.getBoundingClientRect();
+  ['⭐','🌟','✨'].forEach((e,i)=>{const p=document.createElement('div');p.className='pop';p.textContent=e;
+    p.style.left=(r.left+r.width/2-30+(i-1)*50)+'px';p.style.top=(r.top)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)})}
+function finishRound(){
+  const s=pick(STICKERS);data.stickers.push(s);save();
+  $('rewardSticker').textContent=s;show('reward');say('Well done! You won a new sticker!');
+}
+function quitGame(){openLevel(current.level)}
+function openBook(){
+  $('bookList').innerHTML=data.stickers.length?data.stickers.map(s=>`<span>${s}</span>`).join(''):'<span style="font-size:20px">Play a game to win stickers!</span>';
+  show('book');
+}
+
+// ---------- parents ----------
+function openParent(){
+  const rowsH=Object.entries(GAMES).map(([k,g])=>{const s=data.stats[k]||{played:0,first:0};
+    const pct=s.played?Math.round(100*s.first/s.played)+'%':'–';return `<tr><td>${g.em} ${g.title}</td><td>${s.played}</td><td>${pct}</td></tr>`}).join('');
+  $('statsTable').innerHTML=`<tr><th>Game</th><th>Answered</th><th>Right first time</th></tr>${rowsH}
+    <tr><td>⭐ Stars / 📒 Stickers</td><td>${data.stars}</td><td>${data.stickers.length}</td></tr>
+    <tr><td>⏱ Played today</td><td colspan="2">${Math.round(data.playedSec/60)} min</td></tr>`;
+  $('limitInput').value=data.limit;$('voiceInput').checked=data.voice;show('parent');
+}
+function saveSettings(){data.limit=Math.max(0,parseInt($('limitInput').value)||0);data.voice=$('voiceInput').checked;save();openParent()}
+function resetAll(){if(!confirmReset())return;data.stars=0;data.stickers=[];data.stats={};save();openParent()}
+let resetArmed=false;
+function confirmReset(){if(resetArmed){resetArmed=false;return true}resetArmed=true;
+  document.querySelectorAll('#parent .small')[1].textContent='Tap again to confirm';
+  setTimeout(()=>{resetArmed=false;const b=document.querySelectorAll('#parent .small')[1];if(b)b.textContent='🗑 Reset progress'},3000);return false}
+
+// play-time tracking (only while a game screen is open)
+setInterval(()=>{if($('game').classList.contains('on')&&!document.hidden){data.playedSec+=5;
+  if(data.today!==todayStr()){data.today=todayStr();data.playedSec=0}save();
+  if(timeUp()){show('timeup');say('Time for a break!')}}},5000);
+
+// Android back button support (called from MainActivity)
+function goBack(){const on=document.querySelector('.screen.on').id;
+  if(on==='home')return false;
+  if(on==='game'||on==='reward')openLevel(current.level);else show('home');return true}
+</script>
+</body>
+</html>
