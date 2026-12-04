@@ -69,6 +69,7 @@
   <div class="sub">Who is playing today?</div>
   <button class="big" style="background:var(--pink)" onclick="openLevel('little')"><span class="em">🐣</span><span>Little Stars<small>Age 3 · counting, shapes, colours</small></span></button>
   <button class="big" style="background:var(--sky)" onclick="openLevel('explorer')"><span class="em">🚀</span><span>Explorers<small>Age 5 · numbers, add, take away, sharing</small></span></button>
+  <button class="big" style="background:linear-gradient(135deg,#FF9F45,#E63946)" onclick="Quest.open()"><span class="em">🏆</span><span>Maths Quest<small>Year 2 to Year 5 · pass levels to unlock more</small></span></button>
   <button class="big" style="background:var(--purple)" onclick="openBook()"><span class="em">📒</span><span>My Stickers<small>See everything you have won</small></span></button>
 </section>
 
@@ -331,6 +332,7 @@ function goBack(){const on=document.querySelector('.screen.on').id;
   if(on==='home')return false;
   if(on==='game'||on==='reward')openLevel(current.level);else show('home');return true}
 </script>
+<script src="quest.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
