@@ -9,9 +9,15 @@ A fun, offline maths app for young children, with spoken questions, stars and st
 
 ## 📱 Download for Android
 
-**[Download MathsStars.apk](https://github.com/Md12Ali/kids-maths/releases/latest/download/MathsStars.apk)**
+**[Download MathsStars.apk](https://github.com/Md12Ali/Kids-maths/releases/download/latest/MathsStars.apk)**
 
 Open the link on your Android phone, tap the downloaded file, and allow "Install unknown apps" if asked.
+
+## 🍎 iPhone / iPad
+
+1. Open **https://md12ali.github.io/Kids-maths/** in **Safari**.
+2. Tap the **Share** button, then **Add to Home Screen**.
+3. Open Maths Stars from the home screen. It works offline after the first visit.
 
 ## Build it yourself
 
